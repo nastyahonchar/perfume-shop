@@ -1,6 +1,6 @@
 ﻿# Перевірка матриці прав (лабораторна робота 9, частина 3)
 
-Перевірено 2026-11-28 на запущеній платформі: Keycloak (realm `DevRealmDrivers`), Gateway `http://localhost:5000`.
+Перевірено на запущеній платформі: Keycloak (realm `DevRealmDrivers`), Gateway `http://localhost:5000`.
 Користувачі `john.admin`, `john.manager`, `john.user`, `john.guest` мають ролі `admin`, `manager`, `user`, `guest`.
 Для кожного resource server користувач отримує RPT через UMA-grant (`audience=orders-api | products-api | payments-api`).
 Якщо в ролі немає жодного permission на сервері, Keycloak RPT не видає, і запит надсилається зі звичайним access token.

@@ -1,6 +1,6 @@
 # Nota — інтернет-магазин парфумів
 
-Навчальний проєкт з дисципліни «Технології .NET розробки Web-додатків». Проєкт розвивається в межах лабораторних робіт: проєктування баз даних для мікросервісної архітектури (Лаб. 01), тришаровий Web API на ADO.NET і Dapper (Лаб. 02), тришаровий Web API на Entity Framework Core (Лаб. 03), Clean Architecture з CQRS на MongoDB (Лаб. 04), мікросервісна платформа на .NET Aspire з API Gateway і Aggregator (Лаб. 05), gRPC-взаємодія сервісів і багаторівневе кешування з Redis (Лаб. 06) та стійкість до збоїв, бізнес-метрики й health checks (Лаб. 07) та подієва архітектура на RabbitMQ з ідемпотентними споживачами й реплікацією даних (Лаб. 08).
+Навчальний проєкт з дисципліни «Технології .NET розробки Web-додатків». Проєкт розвивається в межах лабораторних робіт: проєктування баз даних для мікросервісної архітектури (Лаб. 01), тришаровий Web API на ADO.NET і Dapper (Лаб. 02), тришаровий Web API на Entity Framework Core (Лаб. 03), Clean Architecture з CQRS на MongoDB (Лаб. 04), мікросервісна платформа на .NET Aspire з API Gateway і Aggregator (Лаб. 05), gRPC-взаємодія сервісів і багаторівневе кешування з Redis (Лаб. 06) та стійкість до збоїв, бізнес-метрики й health checks (Лаб. 07) подієва архітектура на RabbitMQ з ідемпотентними споживачами й реплікацією даних (Лаб. 08) та автентифікація й авторизація: Auth Service на ASP.NET Identity, IdentityServer, Keycloak з Pulumi і permission-based доступ (Лаб. 09).
 
 ## Зміст
 
@@ -54,6 +54,12 @@
 - [Реплікація даних](#реплікація-даних)
 - [Трасування й логи](#трасування-й-логи)
 - [Перевірка Лабораторної роботи № 08](#перевірка-лабораторної-роботи--08)
+- [Лабораторна робота № 09: автентифікація й авторизація](#лабораторна-робота--09-автентифікація-й-авторизація)
+- [Auth Service (частина 1)](#auth-service-частина-1)
+- [IdentityServer (частина 2)](#identityserver-частина-2)
+- [Keycloak і Pulumi (частина 3)](#keycloak-і-pulumi-частина-3)
+- [Авторизація на основі permissions](#авторизація-на-основі-permissions)
+- [Перевірка Лабораторної роботи № 09](#перевірка-лабораторної-роботи--09)
 - [Git-процес](#git-процес)
 
 ## Опис предметної області
@@ -145,6 +151,7 @@ SQL Server       PerfumeOrdersDb
 perfume-shop/
 ├── README.md
 ├── docs/
+│   ├── lab-09/
 │   ├── domain-and-contexts.md
 │   ├── duplication-policy.md
 │   ├── orders.dbml
@@ -172,7 +179,14 @@ perfume-shop/
 ├── Platform.Aggregator/
 │   ├── Resilience/
 │   └── HealthChecks/
+├── Platform.IdentityServer/
+├── infra/
+│   └── keycloak/
 └── Services/
+    ├── Auth/
+    │   └── Auth.Api/
+    ├── Payments/
+    │   └── Payments.Api/
     ├── Orders/
     │   ├── Orders.Api/
     │   │   ├── Protos/
@@ -203,7 +217,7 @@ perfume-shop/
         └── Reviews.Tests/
 ```
 
-`Platform.slnx`, `Platform.AppHost` і `Services/Orders` — рішення Лабораторної роботи № 02; `Services/Catalog` додано в Лабораторній роботі № 03, `Services/Reviews` — у Лабораторній роботі № 04; `Platform.ServiceDefaults`, `Platform.ApiGateway`, `Platform.Aggregator` та оновлений `Platform.AppHost` — у Лабораторній роботі № 05; `Protos/`, `Grpc/` (gRPC-контракти та сервіси) і `Catalog.Bll/Caching/` (дворівневий кеш) — у Лабораторній роботі № 06; `Resilience/`, `Metrics/` і `HealthChecks/` — у Лабораторній роботі № 07; `Platform.EventBus/` (підключення до RabbitMQ, топологія, видавець і консюмер подій), `IntegrationEvents/` (обробники подій і видавці) та таблиця `ProcessedEvents` — у Лабораторній роботі № 08.
+`Platform.slnx`, `Platform.AppHost` і `Services/Orders` — рішення Лабораторної роботи № 02; `Services/Catalog` додано в Лабораторній роботі № 03, `Services/Reviews` — у Лабораторній роботі № 04; `Platform.ServiceDefaults`, `Platform.ApiGateway`, `Platform.Aggregator` та оновлений `Platform.AppHost` — у Лабораторній роботі № 05; `Protos/`, `Grpc/` (gRPC-контракти та сервіси) і `Catalog.Bll/Caching/` (дворівневий кеш) — у Лабораторній роботі № 06; `Resilience/`, `Metrics/` і `HealthChecks/` — у Лабораторній роботі № 07; `Platform.EventBus/` (підключення до RabbitMQ, топологія, видавець і консюмер подій), `IntegrationEvents/` (обробники подій і видавці) та таблиця `ProcessedEvents` — у Лабораторній роботі № 08; `Services/Auth/Auth.Api/`, `Platform.IdentityServer/`, `infra/keycloak/` (Pulumi-проєкт для Keycloak), `Services/Payments/Payments.Api/` і `docs/lab-09/` — у Лабораторній роботі № 09.
 
 ## Лабораторна робота № 01: бази даних
 
@@ -1069,6 +1083,8 @@ curl.exe -i "$BASE/api/reviews/000000000000000000000000"
 | `/api/orders/**`, `/api/customers/**`, `/api/products/**` | `orders-api` |
 | `/api/perfumes/**`, `/api/brands/**`, `/api/notes/**` | `catalog-api` |
 | `/api/reviews/**` | `reviews-api` |
+| `/api/payments/**` | `payments-api` |
+| `/auth/**` (анонімно), `/users/**` | `auth-api` |
 
 ### Aggregator і часткові відповіді
 
@@ -1376,6 +1392,194 @@ Orders тримає локальну копію `Products` (`Name`, `Price` он
 7. Опублікувати подію з `newPrice` менше нуля: три повтори з `x-retry-count`, далі DLQ, у `ProcessedEvents` запису немає.
 8. У Dashboard → **Traces** один trace містить HTTP-запит Каталогу, span публікації та span обробки в Orders і Reviews.
 
+## Лабораторна робота № 09: автентифікація й авторизація
+
+Лабораторна робота складається з трьох частин: власний Auth Service на ASP.NET Identity з JWT і refresh-токенами, окремий OAuth 2.0 / OpenID Connect провайдер на Duende IdentityServer та Keycloak, налаштований як код через Pulumi, з авторизацією на основі permissions. Усі сервіси перевіряють токени спільним кодом з `Platform.ServiceDefaults`, а Gateway передає заголовок `Authorization` далі.
+
+### Auth Service (частина 1)
+
+Проєкт `Services/Auth/Auth.Api` має власну базу `PerfumeIdentityDb` (ресурс `IdentityDb` в AppHost) і не залежить від баз Orders, Catalog та Reviews. Користувачі й ролі зберігаються через ASP.NET Identity (`ApplicationUser`, ролі `User` і `Admin`). Міграції EF Core застосовуються при старті сервісу.
+
+| Параметр | Значення |
+|---|---|
+| Access token | JWT, HS256, час життя 15 хвилин, claims `sub`, `unique_name`, `email`, `jti`, `role` |
+| Refresh token | випадкове значення, 7 днів, у базі зберігається лише хеш |
+| Ротація | кожен `refresh-token` видає нову пару й відкликає попередній refresh-токен |
+| Reuse detection | повторне використання вже відкликаного refresh-токена відкликає всі токени користувача |
+| Cookie | `refreshToken`, `HttpOnly`, `SameSite=Strict`, `Secure` поза Development, `Path=/auth` |
+| Блокування | 5 невдалих спроб входу блокують обліковий запис на 15 хвилин, відповідь `423` |
+| Підтвердження пошти | `RequireConfirmedEmail`, вхід без підтвердження повертає `403`; токени пошти діють 2 години |
+| Пароль | мінімум 8 символів, цифра, мала й велика літера |
+| Email | імітація: `MockEmailService` пише лист у лог, у Development відповідь `register` містить токен підтвердження |
+| Адміністратор за замовчуванням | у середовищах, окрім Production, створюється `admin` / `Admin123!` (секція конфігурації `Seed`) |
+
+#### Ендпоінти Auth Service
+
+Через Gateway сервіс доступний за префіксами `/auth/**` (анонімно) і `/users/**`.
+
+| Метод і шлях | Доступ | Призначення |
+|---|---|---|
+| `POST /auth/register` | анонімно | реєстрація, роль `User` |
+| `POST /auth/login` | анонімно | вхід, повертає access token і ставить cookie з refresh-токеном |
+| `POST /auth/refresh-token` | cookie | нова пара токенів, ротація |
+| `POST /auth/revoke-token` | авторизований | відкликання refresh-токена |
+| `POST /auth/logout` | авторизований | відкликання токена з cookie й видалення cookie |
+| `POST /auth/verify-email` | анонімно | підтвердження пошти за токеном |
+| `POST /auth/resend-verification` | анонімно | повторна відправка листа підтвердження |
+| `POST /auth/forgot-password` | анонімно | запит на скидання пароля |
+| `POST /auth/reset-password` | анонімно | скидання пароля за токеном, усі refresh-токени користувача відкликаються |
+| `POST /auth/change-password` | авторизований | зміна пароля, усі refresh-токени відкликаються |
+| `GET /users` | `Admin` | список користувачів зі сторінками (`page`, `pageSize`, максимум 100) |
+| `GET /users/{id}`, `PUT /users/{id}` | власник або `Admin` | дані й зміна профілю (`userName`, `phoneNumber`) |
+| `GET /users/{id}/refresh-tokens` | власник або `Admin` | історія refresh-токенів |
+| `GET /users/{id}/roles` | будь-який авторизований користувач | ролі користувача |
+| `DELETE /users/{id}` | `Admin` | видалення користувача (власний обліковий запис видалити не можна) |
+| `POST /users/{id}/roles`, `DELETE /users/{id}/roles/{role}` | `Admin` | призначення й зняття ролі (останнього адміністратора зняти не можна) |
+
+#### Перевірка токенів у сервісах
+
+`AddPlatformJwtAuthentication` у `Platform.ServiceDefaults` підключає перевірку підпису, видавця, аудиторії й терміну дії та використовується в Orders, Catalog, Reviews, Aggregator, Payments і Auth. Контролери Orders і Catalog захищені `[Authorize]` (політики `orders.read` / `orders.write`, `products.read` / `products.write`). У Reviews автор відгуку береться з claim `sub` / `unique_name` токена, а не з тіла запиту. Gateway маршрути `/auth/**` пропускає анонімно, решту передає з заголовком `Authorization`.
+
+### IdentityServer (частина 2)
+
+Проєкт `Platform.IdentityServer` — Duende IdentityServer 7.4 на `http://localhost:5100` з власним SQL Server (`identityserver-sql`, база `IdentityServerDb`), конфігураційним і операційним сховищами та Quickstart UI. Три міграції застосовуються при старті; клієнти, ресурси та тестові користувачі додаються сідером (`ConfigSeeder`).
+
+| Тип | Назва | Примітка |
+|---|---|---|
+| ApiResource / ApiScope | `orders_api` | scopes `orders.read`, `orders.write` |
+| ApiResource / ApiScope | `products_api` | scopes `products.read`, `products.write` |
+
+| Клієнт | Тип | Параметри |
+|---|---|---|
+| `postman` | Authorization Code + PKCE | confidential, секрет `secret`, redirect `https://oauth.pstmn.io/v1/callback` |
+| `aggregator_service` | Client Credentials | секрет `aggregator_secret`, scopes `orders_api`, `products_api`, `orders.read`, `products.read` |
+| `swagger` | Authorization Code + PKCE | публічний клієнт |
+
+Тестові користувачі: `alice` і `bob`, пароль `Pass123$`.
+
+Сервіси приймають токени кількох видавців. Policy scheme `Platform` вибирає схему за claim `iss` токена: власний Auth Service (`Bearer`), `IdentityServer` або `Keycloak`. Вимоги до scopes реалізовано через `ScopeRequirement` і його обробник. Aggregator отримує токен клієнта `aggregator_service` через `ClientCredentialsTokenProvider` і додає його (`ClientCredentialsTokenHandler`) до gRPC-викликів Orders і Catalog; самі gRPC-сервіси токен не вимагають. Gateway аудиторію токена не перевіряє.
+
+### Keycloak і Pulumi (частина 3)
+
+#### Keycloak в AppHost
+
+Keycloak 26.0 запускається в AppHost контейнером `keycloak` (`start-dev`, порт `8080`, адміністратор `admin` / `admin123`, лише для розробки), а його дані зберігає PostgreSQL `keycloak-postgres` (база `keycloakdb`) з постійним томом. Пакет `Aspire.Hosting.Keycloak` не використано, бо він потребує .NET 10, а проєкт працює на .NET 9, тому Keycloak додано як звичайний контейнер.
+
+#### Pulumi-проєкт
+
+Конфігурація Keycloak описана кодом C# у `infra/keycloak` (провайдер `Pulumi.Keycloak` 6.15.0):
+
+| Файл | Призначення |
+|---|---|
+| `Program.cs` | складає ресурси в потрібному порядку й експортує outputs |
+| `RealmSetup.cs` | realm `DevRealmDrivers`: access token 15 хвилин, теми login / account / admin / email |
+| `RoleSetup.cs` | realm-ролі `admin`, `manager`, `user`, `guest` |
+| `PermissionMatrix.cs` | єдине місце, де описано scopes та матрицю ролей для кожного Resource Server |
+| `ResourceServerSetup.cs` | Resource Servers із scopes, ресурсами, role-політиками та permissions |
+| `ClientFactory.cs`, `ClientExtensions.cs`, `ClientSetup.cs` | створення клієнтів з потрібними flow, default scopes та audience |
+| `ClientRoleSetup.cs` | client roles `reader`, `writer` і composite `full-access` |
+| `UserSetup.cs` | тестові користувачі та їхні realm-ролі |
+
+Команди (PowerShell, з кореня репозиторію; Keycloak має бути запущений):
+
+```powershell
+cd infra/keycloak
+pulumi login --local
+$env:PULUMI_CONFIG_PASSPHRASE = "nota-dev"
+pulumi stack init dev
+pulumi config set keycloak:url http://localhost:8080
+pulumi config set keycloak:clientId admin-cli
+pulumi config set keycloak:username admin
+pulumi config set keycloak:password admin123 --secret
+pulumi config set keycloak:clientTimeout 120
+pulumi preview
+pulumi up
+```
+
+Повне видалення створеного: `pulumi destroy`. Значення outputs (`RealmUrl`, `AdminConsoleUrl`, `Roles`, `ResourceServers`, `ClientIds`, `TestUsers`) показує `pulumi stack output`, секрети клієнтів — `pulumi stack output ClientSecrets --show-secrets`.
+
+#### Матриця прав
+
+Resource Servers `orders-api`, `products-api` і `payments-api` мають увімкнену авторизацію (режим `ENFORCING`, стратегія рішень `AFFIRMATIVE`). Кожен має один ресурс, role-політики та permissions на scopes.
+
+| Роль | orders-api | products-api | payments-api |
+|---|---|---|---|
+| `admin` | усі: `read`, `create`, `update`, `delete`, `approve` | усі: `read`, `create`, `update`, `delete`, `publish` | усі: `read`, `process`, `refund` |
+| `manager` | `read`, `update`, `approve` | `read`, `update`, `publish` | немає |
+| `user` | `read`, `create` | `read` | немає |
+| `guest` | немає | `read` | немає |
+
+Scopes мають вигляд `orders:read`, `products:publish`, `payments:refund` тощо.
+
+#### Клієнти
+
+| Клієнт | Тип | Flow |
+|---|---|---|
+| `postman` | confidential | Authorization Code з PKCE (S256) |
+| `swagger` | публічний | Authorization Code з PKCE |
+| `aggregator_service` | confidential | Client Credentials; service account має client role `reader` на `orders-api` і `products-api` |
+| `nota-tests` | публічний | Direct Access Grants, лише для розробки й перевірки |
+
+Audience mappers додають до токенів клієнтів імена Resource Servers.
+
+#### Тестові користувачі
+
+`john.admin`, `john.manager`, `john.user`, `john.guest` (пошта `john.<роль>@nota.local`, пошту позначено підтвердженою). Початковий пароль `Temp123$` тимчасовий: Keycloak вимагає змінити його при першому інтерактивному вході.
+
+### Авторизація на основі permissions
+
+Claim `authorization.permissions` з'являється лише в токені RPT (Requesting Party Token). Його отримують запитом до token endpoint з `grant_type=urn:ietf:params:oauth:grant-type:uma-ticket`, `audience=<Resource Server>` і access token користувача в заголовку `Authorization: Bearer`.
+
+У `Platform.ServiceDefaults` це реалізують:
+
+- `PermissionRequirement` і `PermissionAuthorizationHandler` перевіряють, що claim `authorization` містить потрібний permission (`scopes` ресурсу);
+- `RequirePermissionAttribute` (`[RequirePermission("orders:read")]`) — атрибут над ендпоінтом, який створює політику з такою ж назвою;
+- `AddPermissionPolicies` реєструє політики для Orders і Catalog: токени Auth Service та IdentityServer, які не містять Keycloak-permissions, проходять за своїми політиками scopes, а токени Keycloak мусять містити потрібний permission;
+- `AddKeycloakOnlyPermissionPolicies` для Payments: приймаються лише токени Keycloak з permission, тому токен Auth Service платежі не відкриває.
+
+Gateway працює за варіантом «перевірити й переслати»: валідує токен (`Keycloak:ValidateAudience=false`, бо один токен іде до кількох сервісів) і передає `Authorization` сервісам, які самі перевіряють permissions.
+
+| Сервіс | Ендпоінт | Permission |
+|---|---|---|
+| Orders | `GET` замовлень, клієнтів, товарів | `orders:read` |
+| Orders | `POST` замовлень, клієнтів, товарів | `orders:create` |
+| Orders | `PUT`, зміна статусу, зміна залишку | `orders:update` |
+| Orders | підтвердження замовлення (`confirm`, псевдонім `approve`) | `orders:approve` |
+| Orders | `DELETE` | `orders:delete` |
+| Catalog | `GET` | `products:read` |
+| Catalog | `POST` | `products:create` |
+| Catalog | `PUT`, зміна ціни | `products:update` |
+| Catalog | `DELETE` | `products:delete` |
+| Catalog | `POST /api/perfumes/{id}/publish` | `products:publish` |
+| Payments | `GET /api/payments` | `payments:read` |
+| Payments | `POST /api/payments/process` | `payments:process` |
+| Payments | `POST /api/payments/refund` | `payments:refund` |
+
+`Payments.Api` — навчальна заглушка з даними в пам'яті (сума від 0.01 до 1 000 000, повторне повернення коштів дає `409`). Вона потрібна для третього Resource Server із правами лише для `admin`.
+
+### Перевірка Лабораторної роботи № 09
+
+Матеріали лежать у `docs/lab-09/`:
+
+- `Nota-Lab09.postman_collection.json` — колекція Postman з трьома теками (Auth Service, IdentityServer, Keycloak);
+- `matrix-check.md` — результати перевірки матриці ролей і ендпоінтів;
+- `jwt-decoded.md` — розшифровані токени.
+
+1. Запустити платформу без дебагера: `dotnet run --project Platform.AppHost`. У Dashboard мають бути `auth-api`, `identityserver`, `keycloak`, `keycloak-postgres`, `payments-api`.
+2. Auth Service: `POST /auth/register`, підтвердити пошту токеном з відповіді, `POST /auth/login`, виклик захищеного ендпоінта з Bearer-токеном; без токена відповідь `401`; п'ять хибних паролів дають `423`.
+3. IdentityServer: за адресою `http://localhost:5100` увійти як `alice`, а токен `aggregator_service` отримати за Client Credentials.
+4. Keycloak: застосувати `pulumi up`, відкрити Admin Console (`http://localhost:8080`, realm `DevRealmDrivers`) і переконатись, що створено ролі, Resource Servers, клієнтів і користувачів.
+5. Для кожного тестового користувача отримати access token (клієнт `nota-tests`), обміняти його на RPT для потрібного Resource Server і викликати ендпоінти. Очікування: `403` там, де матриця не дає permission; `401` без токена; для `payments-api` успіх лише в `admin`.
+
+#### Обмеження
+
+- Алгоритм підпису Auth Service — HS256 із спільним секретом з конфігурації; для промислового середовища потрібні асиметричні ключі й секрети поза репозиторієм.
+- Паролі, секрети клієнтів і `admin123` призначені лише для локальної розробки.
+- Окремого Protocol Mapper для claim `permissions` немає: Keycloak додає `authorization.permissions` у RPT при UMA-запиті, а access token містить лише audience mappers.
+- Ресурс `ClientDefaultScopes` у провайдері Pulumi.Keycloak 6.15.0 позначено застарілим, збірка видає попередження.
+- Імпорт колекції Postman і налаштування OAuth 2.0 Authorization Code у ній не перевірялися на практиці; перевірку матриці виконано запитами з PowerShell.
+- Redirect URI клієнта `swagger` має фіксований порт і може не збігатися з портами, які Aspire видає при запуску.
+
 ## Git-процес
 
 Для розробки використовується така модель гілок:
@@ -1388,6 +1592,7 @@ Orders тримає локальну копію `Products` (`Name`, `Price` он
 - `feature/lab-05-aspire-platform` — зміни для Лабораторної роботи № 05;
 - `feature/lab-06-grpc-caching` — зміни для Лабораторної роботи № 06;
 - `feature/lab-07-resilience-observability` — зміни для Лабораторної роботи № 07;
-- `feature/lab-08-event-driven` — зміни для Лабораторної роботи № 08.
+- `feature/lab-08-event-driven` — зміни для Лабораторної роботи № 08;
+- `feature/lab-09-auth-identity` — зміни для Лабораторної роботи № 09.
 
 Зміни з feature-гілки потрапляють у `develop`, а з `develop` у `main` через Pull Request з описом.
