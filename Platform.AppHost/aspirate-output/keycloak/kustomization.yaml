@@ -1,0 +1,15 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: keycloak-env
+  literals:
+    - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+    - KC_DB=postgres
+    - KC_DB_URL=jdbc:postgresql://keycloak-postgres:5432/keycloakdb
+    - KC_DB_USERNAME=postgres
+

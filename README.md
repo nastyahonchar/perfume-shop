@@ -1,6 +1,6 @@
 # Nota — інтернет-магазин парфумів
 
-Навчальний проєкт з дисципліни «Технології .NET розробки Web-додатків». Проєкт розвивається в межах лабораторних робіт: проєктування баз даних для мікросервісної архітектури (Лаб. 01), тришаровий Web API на ADO.NET і Dapper (Лаб. 02), тришаровий Web API на Entity Framework Core (Лаб. 03), Clean Architecture з CQRS на MongoDB (Лаб. 04), мікросервісна платформа на .NET Aspire з API Gateway і Aggregator (Лаб. 05), gRPC-взаємодія сервісів і багаторівневе кешування з Redis (Лаб. 06) та стійкість до збоїв, бізнес-метрики й health checks (Лаб. 07) подієва архітектура на RabbitMQ з ідемпотентними споживачами й реплікацією даних (Лаб. 08) та автентифікація й авторизація: Auth Service на ASP.NET Identity, IdentityServer, Keycloak з Pulumi і permission-based доступ (Лаб. 09).
+Навчальний проєкт з дисципліни «Технології .NET розробки Web-додатків». Проєкт розвивається в межах лабораторних робіт: проєктування баз даних для мікросервісної архітектури (Лаб. 01), тришаровий Web API на ADO.NET і Dapper (Лаб. 02), тришаровий Web API на Entity Framework Core (Лаб. 03), Clean Architecture з CQRS на MongoDB (Лаб. 04), мікросервісна платформа на .NET Aspire з API Gateway і Aggregator (Лаб. 05), gRPC-взаємодія сервісів і багаторівневе кешування з Redis (Лаб. 06) та стійкість до збоїв, бізнес-метрики й health checks (Лаб. 07) подієва архітектура на RabbitMQ з ідемпотентними споживачами й реплікацією даних (Лаб. 08) та автентифікація й авторизація: Auth Service на ASP.NET Identity, IdentityServer, Keycloak з Pulumi і permission-based доступ (Лаб. 09) та розгортання платформи в Kubernetes: Dockerfile, маніфести, ConfigMap і Secrets, генерація маніфестів через aspirate (Лаб. 10).
 
 ## Зміст
 
@@ -60,6 +60,13 @@
 - [Keycloak і Pulumi (частина 3)](#keycloak-і-pulumi-частина-3)
 - [Авторизація на основі permissions](#авторизація-на-основі-permissions)
 - [Перевірка Лабораторної роботи № 09](#перевірка-лабораторної-роботи--09)
+- [Лабораторна робота № 10: Kubernetes](#лабораторна-робота--10-kubernetes)
+- [Docker-образи](#docker-образи)
+- [Власні маніфести в deploy/k8s](#власні-маніфести-в-deployk8s)
+- [ConfigMap і Secrets](#configmap-і-secrets)
+- [Health endpoints](#health-endpoints)
+- [Маніфести, згенеровані aspirate](#маніфести-згенеровані-aspirate)
+- [Перевірка Лабораторної роботи № 10](#перевірка-лабораторної-роботи--10)
 - [Git-процес](#git-процес)
 
 ## Опис предметної області
@@ -172,8 +179,13 @@ perfume-shop/
 │       ├── collections.js
 │       ├── seed.js
 │       └── queries.js
+├── .dockerignore
+├── deploy/
+│   ├── k8s/
+│   └── infra/
 ├── Platform.slnx
 ├── Platform.AppHost/
+│   └── aspirate-output/
 ├── Platform.ServiceDefaults/
 ├── Platform.ApiGateway/
 ├── Platform.Aggregator/
@@ -217,7 +229,7 @@ perfume-shop/
         └── Reviews.Tests/
 ```
 
-`Platform.slnx`, `Platform.AppHost` і `Services/Orders` — рішення Лабораторної роботи № 02; `Services/Catalog` додано в Лабораторній роботі № 03, `Services/Reviews` — у Лабораторній роботі № 04; `Platform.ServiceDefaults`, `Platform.ApiGateway`, `Platform.Aggregator` та оновлений `Platform.AppHost` — у Лабораторній роботі № 05; `Protos/`, `Grpc/` (gRPC-контракти та сервіси) і `Catalog.Bll/Caching/` (дворівневий кеш) — у Лабораторній роботі № 06; `Resilience/`, `Metrics/` і `HealthChecks/` — у Лабораторній роботі № 07; `Platform.EventBus/` (підключення до RabbitMQ, топологія, видавець і консюмер подій), `IntegrationEvents/` (обробники подій і видавці) та таблиця `ProcessedEvents` — у Лабораторній роботі № 08; `Services/Auth/Auth.Api/`, `Platform.IdentityServer/`, `infra/keycloak/` (Pulumi-проєкт для Keycloak), `Services/Payments/Payments.Api/` і `docs/lab-09/` — у Лабораторній роботі № 09.
+`Platform.slnx`, `Platform.AppHost` і `Services/Orders` — рішення Лабораторної роботи № 02; `Services/Catalog` додано в Лабораторній роботі № 03, `Services/Reviews` — у Лабораторній роботі № 04; `Platform.ServiceDefaults`, `Platform.ApiGateway`, `Platform.Aggregator` та оновлений `Platform.AppHost` — у Лабораторній роботі № 05; `Protos/`, `Grpc/` (gRPC-контракти та сервіси) і `Catalog.Bll/Caching/` (дворівневий кеш) — у Лабораторній роботі № 06; `Resilience/`, `Metrics/` і `HealthChecks/` — у Лабораторній роботі № 07; `Platform.EventBus/` (підключення до RabbitMQ, топологія, видавець і консюмер подій), `IntegrationEvents/` (обробники подій і видавці) та таблиця `ProcessedEvents` — у Лабораторній роботі № 08; `Services/Auth/Auth.Api/`, `Platform.IdentityServer/`, `infra/keycloak/` (Pulumi-проєкт для Keycloak), `Services/Payments/Payments.Api/` і `docs/lab-09/` — у Лабораторній роботі № 09; `Dockerfile` для `catalog-api` і `gateway`, `.dockerignore`, `deploy/k8s/` (власні маніфести), `deploy/infra/` (допоміжні контейнери) та `Platform.AppHost/aspirate-output/` (маніфести, згенеровані aspirate) — у Лабораторній роботі № 10.
 
 ## Лабораторна робота № 01: бази даних
 
@@ -1580,6 +1592,90 @@ Gateway працює за варіантом «перевірити й пере�
 - Імпорт колекції Postman і налаштування OAuth 2.0 Authorization Code у ній не перевірялися на практиці; перевірку матриці виконано запитами з PowerShell.
 - Redirect URI клієнта `swagger` має фіксований порт і може не збігатися з портами, які Aspire видає при запуску.
 
+## Лабораторна робота № 10: Kubernetes
+
+Лабораторна робота переносить платформу в Kubernetes: багатоетапні Dockerfile для `catalog-api` і `gateway`, власні маніфести з пробами й Service, ConfigMap із адресами сервісів, Secrets поза репозиторієм та маніфести всієї платформи, згенеровані утилітою `aspirate` з AppHost. Кластер локальний: Kubernetes у Docker Desktop (контекст `docker-desktop`).
+
+### Docker-образи
+
+| Образ | Dockerfile |
+|---|---|
+| `catalog-api` | `Services/Catalog/Catalog.Api/Dockerfile` |
+| `gateway` | `Platform.ApiGateway/Dockerfile` |
+
+Обидва файли багатоетапні: етап `build` на `mcr.microsoft.com/dotnet/sdk:9.0` і фінальний етап на `mcr.microsoft.com/dotnet/aspnet:9.0` (проєкт працює на .NET 9). У SDK-етапі спочатку копіюються лише файли `.csproj` усіх проєктів, від яких залежить сервіс, і виконується `dotnet restore`, а вихідний код копіюється пізніше. Тому шар із відновленими пакетами кешується й не збирається заново, поки не змінилися залежності. Фінальний образ містить лише результат `dotnet publish`, слухає порт `8080` і запускається через `ENTRYPOINT ["dotnet", "<сервіс>.dll"]`. Файл `.dockerignore` у корені виключає `bin/`, `obj/`, `.git/`, `docs/`, `db/`, `infra/` і `Platform.AppHost/aspirate-output/` з контексту збірки.
+
+Збірка з кореня репозиторію (контекст збірки — корінь, бо Dockerfile посилаються на кілька проєктів):
+
+```powershell
+docker build -t catalog-api:v1 -f Services/Catalog/Catalog.Api/Dockerfile .
+docker build -t gateway:v1 -f Platform.ApiGateway/Dockerfile .
+```
+
+### Власні маніфести в `deploy/k8s`
+
+| Файл | Призначення |
+|---|---|
+| `catalog-api-deployment.yaml`, `gateway-deployment.yaml` | Deployment: `replicas: 2`, `imagePullPolicy: IfNotPresent`, `containerPort: 8080`, `livenessProbe` на `/health/live`, `readinessProbe` на `/health/ready`, змінні середовища з `configMapRef` і `secretRef` |
+| `catalog-api-service.yaml`, `gateway-service.yaml` | Service типу ClusterIP із `selector`: `port: 80` → `targetPort: 8080`; ім'я Service є DNS-іменем у кластері |
+| `configmap.yaml` | ConfigMap `gateway-config` (адреси сервісів) і `catalog-config` |
+
+Допоміжні контейнери, без яких `catalog-api` не стартує (SQL Server, Redis, RabbitMQ), лежать в окремій теці `deploy/infra`, щоб не змішувати їх із сервісами платформи.
+
+### ConfigMap і Secrets
+
+Адреси сервісів Gateway отримує зі змінних середовища у форматі `services__<ім'я>__http__0` (механізм service discovery .NET Aspire), наприклад `services__catalog-api__http__0: "http://catalog-api"`. У Kubernetes цю адресу розв'язує DNS за іменем Service. Налаштування без секретів (`ASPNETCORE_ENVIRONMENT`, `Jwt__Issuer`, `Jwt__Audience`, адреса Redis) лежать у ConfigMap.
+
+Паролі, рядки підключення та ключ підпису JWT у репозиторії не зберігаються. Secrets створюються командою `kubectl create secret generic` прямо в кластері (`sql-secrets`, `catalog-secrets`, `gateway-secrets`) і підключаються через `envFrom` → `secretRef`. Повні команди, порядок розгортання й перевірки описано в [`deploy/k8s/README.md`](deploy/k8s/README.md).
+
+### Health endpoints
+
+Ендпоінти `/health/live` (проба liveness, лише самоперевірка) і `/health/ready` (проба readiness, перевіряє залежності: базу, Redis, брокер) зареєстровано в `MapDefaultEndpoints` без умови на середовище, тож вони доступні в усіх середовищах, зокрема в `Production`, у якому працюють контейнери. Лише `/health` і `/alive` залишено тільки для `Development`. Якщо залежність недоступна, `/health/ready` повертає `503`: под лишається `Running`, але виходить із балансування й не отримує трафік, а перезапуск контейнера liveness-проба не викликає.
+
+### Маніфести, згенеровані aspirate
+
+Маніфести всієї платформи згенеровано з AppHost утилітою `aspirate` (9.1.0) і лежать у `Platform.AppHost/aspirate-output/`. Генерацію запускають із теки `Platform.AppHost`:
+
+```powershell
+aspirate generate --output-path aspirate-output
+```
+
+`aspirate` запускає AppHost, отримує маніфест ресурсів (`manifest.json`) і перетворює його на kustomize-структуру: для кожного ресурсу теку з `deployment.yaml` (сервіси) або `statefulset.yaml` (бази, Redis, RabbitMQ, Keycloak PostgreSQL), `service.yaml` і `kustomization.yaml`, а також кореневий `kustomization.yaml`. Згенеровано 9 Deployment, 6 StatefulSet і 15 Service: `orders-api`, `catalog-api`, `reviews-api`, `payments-api`, `auth-api`, `identityserver`, `aggregator`, `gateway`, `keycloak`, `sql`, `identityserver-sql`, `keycloak-postgres`, `mongo`, `redis`, `messaging`. Налаштування сервісів потрапляють у ConfigMap через `configMapGenerator`.
+
+Секрети в репозиторій не потрапляють:
+
+- значення, які `aspirate` вважає секретними (параметри AppHost), зберігаються в зашифрованому `aspirate-state.json`, який не комітиться;
+- значення, що їх AppHost задає в коді або генерує для вбудованих контейнерів (ключ підпису JWT, секрет клієнта IdentityServer, паролі Keycloak, RabbitMQ, MongoDB і Redis), у згенерованому виводі потрапляли у ConfigMap відкритим текстом. Їх винесено в один Secret `platform-secrets`: кореневий `kustomization.yaml` створює його через `secretGenerator` з файлу `.platform.secrets`, а відповідні Deployment і StatefulSet підключають його через `envFrom` → `secretRef`. Файл `.platform.secrets` (формат `КЛЮЧ=значення`) та інші файли `*.secrets` виключено через `Platform.AppHost/.gitignore`, так само як `aspirate-state.json` і `manifest.json`.
+
+Структуру перевірено командою `kubectl kustomize Platform.AppHost/aspirate-output` (потрібні локальні файли `.<ресурс>.secrets`, які `aspirate apply` створює з `aspirate-state.json`): збірка завершується без помилок.
+
+#### Відмінності власних і згенерованих маніфестів
+
+| | `deploy/k8s` (власні) | `aspirate-output` (згенеровані) |
+|---|---|---|
+| Охоплення | `catalog-api`, `gateway` і три допоміжні контейнери | усі ресурси AppHost |
+| Репліки | 2 | 1 |
+| Проби | liveness і readiness | немає, бо AppHost їх не описує |
+| Бази й брокер | Deployment без тому | StatefulSet із томом |
+| Секрети | `kubectl create secret` | `aspirate-state.json` і `platform-secrets` з файлу, що не комітиться |
+
+### Перевірка Лабораторної роботи № 10
+
+1. Зібрати образи й створити Secrets за [`deploy/k8s/README.md`](deploy/k8s/README.md), застосувати `deploy/infra` і `deploy/k8s`.
+2. `kubectl get pods,services`: усі поди `Running` і `Ready 1/1`, у кожного сервісу по дві репліки.
+3. `kubectl port-forward service/gateway 8080:80` і `curl.exe -i http://localhost:8080/api/perfumes`: без токена відповідь `401`, із токеном `200`; це підтверджує, що Gateway знаходить `catalog-api` за DNS-ім'ям Service.
+4. `kubectl delete pod <под>`: Deployment створює новий.
+5. `kubectl scale deployment/sql --replicas=0`: `catalog-api` лишається `Running`, але стає `0/1` (readiness).
+6. `kubectl kustomize Platform.AppHost/aspirate-output`: структура згенерованих маніфестів коректна.
+
+#### Обмеження
+
+- Усю платформу з `aspirate-output` у кластері не розгортали: Docker Desktop має близько 3,7 ГБ пам'яті, а платформа потребує два SQL Server, Keycloak із PostgreSQL, MongoDB, Redis і RabbitMQ. Згенерована тека перевірена лише збіркою `kubectl kustomize`; розгортання перевірено на власних маніфестах `catalog-api` і `gateway`.
+- Aggregator викликає gRPC-сервіси за адресами `https://<сервіс>`, а контейнери слухають лише HTTP на `8080`, тому виклики Aggregator до `orders-api`, `reviews-api` і `catalog-api` у кластері без додаткового налаштування TLS не працюватимуть. Це не входить до вимог лабораторної роботи.
+- У середовищі `Production` `catalog-api` застосовує міграції, але не заповнює базу даними, тому список парфумів порожній.
+- Дані SQL Server у власних маніфестах не зберігаються між перезапусками контейнера (том не підключено): після повернення бази `catalog-api` потребує `kubectl rollout restart deployment/catalog-api`.
+- Ключ підпису JWT, паролі й секрети клієнтів призначені лише для локальної розробки.
+
 ## Git-процес
 
 Для розробки використовується така модель гілок:
@@ -1593,6 +1689,7 @@ Gateway працює за варіантом «перевірити й пере�
 - `feature/lab-06-grpc-caching` — зміни для Лабораторної роботи № 06;
 - `feature/lab-07-resilience-observability` — зміни для Лабораторної роботи № 07;
 - `feature/lab-08-event-driven` — зміни для Лабораторної роботи № 08;
-- `feature/lab-09-auth-identity` — зміни для Лабораторної роботи № 09.
+- `feature/lab-09-auth-identity` — зміни для Лабораторної роботи № 09;
+- `feature/lab-10-kubernetes` — зміни для Лабораторної роботи № 10.
 
 Зміни з feature-гілки потрапляють у `develop`, а з `develop` у `main` через Pull Request з описом.
