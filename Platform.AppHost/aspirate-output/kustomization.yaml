@@ -1,0 +1,24 @@
+resources:
+- sql
+- identityserver-sql
+- mongo
+- redis
+- messaging
+- keycloak-postgres
+- keycloak
+- orders-api
+- catalog-api
+- reviews-api
+- payments-api
+- auth-api
+- identityserver
+- aggregator
+- gateway
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+secretGenerator:
+- name: platform-secrets
+  envs:
+  - .platform.secrets
