@@ -37,6 +37,24 @@ public static class ClientExtensions
         return client;
     }
 
+    public static Client WithRealmRoles(this Client client, Realm realm, string resourceName)
+    {
+        _ = new UserRealmRoleProtocolMapper($"{resourceName}-realm-roles", new UserRealmRoleProtocolMapperArgs
+        {
+            RealmId = realm.Id,
+            ClientId = client.Id,
+            Name = "realm-roles",
+            ClaimName = "realm_access.roles",
+            ClaimValueType = "String",
+            Multivalued = true,
+            AddToAccessToken = true,
+            AddToIdToken = false,
+            AddToUserinfo = false
+        });
+
+        return client;
+    }
+
     public static Client WithAudiences(this Client client, Realm realm, string resourceName, IEnumerable<string> audiences)
     {
         foreach (var audience in audiences)

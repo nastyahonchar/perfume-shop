@@ -32,5 +32,6 @@ public static class ClientSetup
             definition => definition.ClientId,
             definition => ClientFactory.Create(realm, definition)
                 .WithDefaultScopes(realm, definition.ClientId)
+                .WithRealmRoles(realm, definition.ClientId)
                 .WithAudiences(realm, definition.ClientId, definition.Audiences));
 }

@@ -1520,7 +1520,7 @@ Scopes мають вигляд `orders:read`, `products:publish`, `payments:refu
 | `aggregator_service` | confidential | Client Credentials; service account має client role `reader` на `orders-api` і `products-api` |
 | `nota-tests` | публічний | Direct Access Grants, лише для розробки й перевірки |
 
-Audience mappers додають до токенів клієнтів імена Resource Servers.
+Audience mappers додають до токенів клієнтів імена Resource Servers, а mapper ролей (`UserRealmRoleProtocolMapper`, `WithRealmRoles` у `ClientExtensions.cs`) кладе realm-ролі користувача в claim `realm_access.roles`.
 
 #### Тестові користувачі
 
@@ -1575,7 +1575,7 @@ Gateway працює за варіантом «перевірити й пере�
 
 - Алгоритм підпису Auth Service — HS256 із спільним секретом з конфігурації; для промислового середовища потрібні асиметричні ключі й секрети поза репозиторієм.
 - Паролі, секрети клієнтів і `admin123` призначені лише для локальної розробки.
-- Окремого Protocol Mapper для claim `permissions` немає: Keycloak додає `authorization.permissions` у RPT при UMA-запиті, а access token містить лише audience mappers.
+- Окремого Protocol Mapper для claim `permissions` немає: Keycloak додає `authorization.permissions` у RPT при UMA-запиті, а access token містить audience mappers і mapper ролей `realm_access.roles`.
 - Ресурс `ClientDefaultScopes` у провайдері Pulumi.Keycloak 6.15.0 позначено застарілим, збірка видає попередження.
 - Імпорт колекції Postman і налаштування OAuth 2.0 Authorization Code у ній не перевірялися на практиці; перевірку матриці виконано запитами з PowerShell.
 - Redirect URI клієнта `swagger` має фіксований порт і може не збігатися з портами, які Aspire видає при запуску.
