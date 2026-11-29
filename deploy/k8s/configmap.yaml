@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "https://nota.local/auth"
+  Jwt__Audience: "nota-api"
+  services__catalog-api__http__0: "http://catalog-api"
+  services__orders-api__http__0: "http://orders-api"
+  services__reviews-api__http__0: "http://reviews-api"
+  services__payments-api__http__0: "http://payments-api"
+  services__auth-api__http__0: "http://auth-api"
+  services__aggregator__http__0: "http://aggregator"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-config
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Jwt__Issuer: "https://nota.local/auth"
+  Jwt__Audience: "nota-api"
+  ConnectionStrings__redis: "redis:6379"
